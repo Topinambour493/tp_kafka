@@ -1,13 +1,14 @@
 import sys
 import json
 import requests
+import time
 from kafka import KafkaProducer
 
 def fetch_weather_data(latitude, longitude):
     """
     Fetch current weather data from Open-Meteo API for the given latitude and longitude.
     """
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current_weather=true"
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current_weather=true&wind_speed_unit=ms"
     response = requests.get(url)
     if response.status_code == 200:
         return response.json()
@@ -21,6 +22,30 @@ def send_to_kafka(producer, topic, data):
     producer.send(topic, value=data)
     producer.flush()
 
+def get_wind_alert_level(windspeed):
+    if windspeed < 10:
+        return "level_0"
+    if windspeed <= 20:
+        return "level_1"
+    return "level_2"
+
+def get_heat_alert_level(temperature):
+    if temperature < 25:
+        return "level_0"
+    if temperature <= 35:
+        return "level_1"
+    return "level_2"
+
+def transform_weather(weather_data):
+    print(1)
+    weather_transformed = weather_data
+    print(2)
+    weather_transformed["wind_alert_level"] = get_wind_alert_level(weather_transformed["current_weather"]["windspeed"])
+    weather_transformed["heat_alert_level"] = get_heat_alert_level(weather_transformed["current_weather"]["temperature"])
+    weather_transformed["event_time"] = time.time()
+    return weather_transformed
+    
+
 def main():
     if len(sys.argv) != 3:
         print("Usage: python current_weather.py <latitude> <longitude>")
@@ -31,7 +56,7 @@ def main():
 
     # Kafka configuration
     kafka_broker = 'localhost:9092'  
-    kafka_topic = 'weather_stream'
+    kafka_topic = 'weather_transformed'
 
     # Initialize Kafka producer
     producer = KafkaProducer(
@@ -42,10 +67,11 @@ def main():
     try:
         # Fetch weather data
         weather_data = fetch_weather_data(latitude, longitude)
-        print(f"Fetched weather data: {weather_data}")
+        weather_transformed = transform_weather(weather_data)
+        print(f"Fetched weather data: {weather_transformed}")
 
         # Send data to Kafka
-        send_to_kafka(producer, kafka_topic, weather_data)
+        send_to_kafka(producer, kafka_topic, weather_transformed)
         print(f"Weather data sent to Kafka topic '{kafka_topic}'")
     except Exception as e:
         print(f"Error: {e}")
