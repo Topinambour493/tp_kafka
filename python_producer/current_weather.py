@@ -36,12 +36,24 @@ def get_heat_alert_level(temperature):
         return "level_1"
     return "level_2"
 
-def transform_weather(weather_data):
+def transform_weather(weather_data, city, country):
     weather_transformed = weather_data
     weather_transformed["wind_alert_level"] = get_wind_alert_level(weather_transformed["current_weather"]["windspeed"])
     weather_transformed["heat_alert_level"] = get_heat_alert_level(weather_transformed["current_weather"]["temperature"])
     weather_transformed["event_time"] = time.time()
+    weather_transformed["country"] = country
+    weather_transformed["city"] = city
     return weather_transformed
+
+
+def get_geo(city, country_code):
+    url = f"https://geocoding-api.open-meteo.com/v1/search?name={city}&count=1&language=en&format=json&countryCode={country_code}"
+    response = requests.get(url)
+    if response.status_code == 200:
+        res =  response.json()
+        return res["results"][0]["latitude"], res["results"][0]["longitude"], res["results"][0]["country"]
+    else:
+        raise Exception(f"Failed to fetch geo data: {response.status_code}, {response.text}")
     
 
 def main():
@@ -49,8 +61,10 @@ def main():
         print("Usage: python current_weather.py <latitude> <longitude>")
         sys.exit(1)
 
-    latitude = float(sys.argv[1])
-    longitude = float(sys.argv[2])
+    city = sys.argv[1]
+    country_code = sys.argv[2]
+
+    latitude, longitude, country = get_geo(city, country_code)
 
     # Kafka configuration
     kafka_broker = 'localhost:9092'  
@@ -65,7 +79,7 @@ def main():
         while True:
             # Fetch weather data
             weather_data = fetch_weather_data(latitude, longitude)
-            weather_transformed = transform_weather(weather_data)
+            weather_transformed = transform_weather(weather_data, city, country)
             print(f"Fetched weather data: {weather_transformed}")
 
             # Send data to Kafka
