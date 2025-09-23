@@ -37,9 +37,7 @@ def get_heat_alert_level(temperature):
     return "level_2"
 
 def transform_weather(weather_data):
-    print(1)
     weather_transformed = weather_data
-    print(2)
     weather_transformed["wind_alert_level"] = get_wind_alert_level(weather_transformed["current_weather"]["windspeed"])
     weather_transformed["heat_alert_level"] = get_heat_alert_level(weather_transformed["current_weather"]["temperature"])
     weather_transformed["event_time"] = time.time()
@@ -63,16 +61,17 @@ def main():
         bootstrap_servers=kafka_broker,
         value_serializer=lambda v: json.dumps(v).encode('utf-8')
     )
-
     try:
-        # Fetch weather data
-        weather_data = fetch_weather_data(latitude, longitude)
-        weather_transformed = transform_weather(weather_data)
-        print(f"Fetched weather data: {weather_transformed}")
+        while True:
+            # Fetch weather data
+            weather_data = fetch_weather_data(latitude, longitude)
+            weather_transformed = transform_weather(weather_data)
+            print(f"Fetched weather data: {weather_transformed}")
 
-        # Send data to Kafka
-        send_to_kafka(producer, kafka_topic, weather_transformed)
-        print(f"Weather data sent to Kafka topic '{kafka_topic}'")
+            # Send data to Kafka
+            send_to_kafka(producer, kafka_topic, weather_transformed)
+            print(f"Weather data sent to Kafka topic '{kafka_topic}'")
+            time.sleep(10)
     except Exception as e:
         print(f"Error: {e}")
     finally:

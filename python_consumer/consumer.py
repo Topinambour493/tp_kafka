@@ -17,7 +17,7 @@ kafka_server = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
 def create_consumer():
     try:
         return KafkaConsumer(
-            'weather_transformed',
+            'weather_alerts_aggregated',
             bootstrap_servers=[kafka_server],
             auto_offset_reset='earliest',
             enable_auto_commit=True,
