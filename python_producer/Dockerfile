@@ -5,6 +5,8 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-CMD ["python3", "producer.py"]
+COPY current_weather.py .
+
+CMD ["python3", "current_weather.py", "48.8566", "2.3522"]
 
 

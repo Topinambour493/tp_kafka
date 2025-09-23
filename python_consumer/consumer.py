@@ -12,14 +12,14 @@ logger = logging.getLogger("weather_stream_consumer")
 
 
 # Lecture config du broker
-kafka_server = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'kafka:9092')
+kafka_server = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
 
 def create_consumer():
     try:
         return KafkaConsumer(
             'weather_stream',
             bootstrap_servers=[kafka_server],
-            auto_offset_reset='latest',
+            auto_offset_reset='earliest',
             enable_auto_commit=True,
             value_deserializer=lambda m: json.loads(m.decode('utf-8')),
         )
